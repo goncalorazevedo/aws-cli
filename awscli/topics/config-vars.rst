@@ -99,6 +99,7 @@ The valid values of the ``output`` configuration variable are:
 * text
 * yaml
 * yaml-stream
+* toon
 * off
 
 The ``off`` value suppresses all stdout output while preserving stderr for 

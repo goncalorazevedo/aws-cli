@@ -300,3 +300,32 @@ class TestYAMLStream(BaseAWSCommandParamsTest):
         self.parsed_responses = [{}]
         stdout, _, _ = self.run_cmd(cmdline)
         self.assertEqual(stdout, '')
+
+
+class TestTOONOutput(BaseAWSCommandParamsTest):
+    def test_toon_output(self):
+        cmdline = 'dynamodb list-tables --output toon --no-paginate'
+        self.parsed_responses = [{'TableNames': ['MyTable', 'Other Table']}]
+        stdout, _, _ = self.run_cmd(cmdline)
+        self.assertEqual(stdout, 'TableNames[2]: MyTable,Other Table\n')
+
+    def test_toon_output_aggregates_pages(self):
+        cmdline = 'dynamodb list-tables --output toon'
+        self.parsed_responses = [
+            {'TableNames': ['MyTable'], 'LastEvaluatedTableName': 'MyTable'},
+            {'TableNames': ['MyTable2']},
+        ]
+        stdout, _, _ = self.run_cmd(cmdline)
+        self.assertEqual(stdout, 'TableNames[2]: MyTable,MyTable2\n')
+
+    def test_toon_output_with_query(self):
+        cmdline = 'dynamodb list-tables --output toon --query TableNames[0]'
+        self.parsed_responses = [{'TableNames': ['MyTable']}]
+        stdout, _, _ = self.run_cmd(cmdline)
+        self.assertEqual(stdout, 'MyTable\n')
+
+    def test_toon_output_with_empty_response(self):
+        cmdline = 's3api delete-bucket --bucket mybucket --output toon'
+        self.parsed_responses = [{}]
+        stdout, _, _ = self.run_cmd(cmdline)
+        self.assertEqual(stdout, '')

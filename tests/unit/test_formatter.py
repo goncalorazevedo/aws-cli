@@ -23,6 +23,7 @@ from awscli.formatter import (
     JSONFormatter,
     OffFormatter,
     StreamedYAMLFormatter,
+    TOONFormatter,
     YAMLDumper,
 )
 from awscli.testutils import mock, unittest
@@ -185,6 +186,44 @@ class TestJSONFormatter:
                 '}\n'
             ).encode()
         )
+
+
+class TestTOONFormatter:
+    def setup_method(self):
+        self.args = Namespace(query=None)
+        self.formatter = TOONFormatter(self.args)
+        self.output = StringIO()
+
+    def test_format_response(self):
+        response = {
+            'Users': [
+                {'UserName': 'alice', 'UserId': 'A1'},
+                {'UserName': 'bob', 'UserId': 'B2'},
+            ],
+            'ResponseMetadata': {'RequestId': 'abc'},
+        }
+        self.formatter('list-users', response, self.output)
+        assert self.output.getvalue() == (
+            'Users[2]{UserName,UserId}:\n  alice,A1\n  bob,B2\n'
+        )
+
+    def test_applies_query(self):
+        self.args.query = mock.Mock()
+        self.args.query.search.return_value = ['t1', 't2']
+        self.formatter('list-tables', {'TableNames': []}, self.output)
+        assert self.output.getvalue() == '[2]: t1,t2\n'
+
+    def test_empty_response_prints_nothing(self):
+        self.formatter('delete-bucket', {}, self.output)
+        assert self.output.getvalue() == ''
+
+    def test_uses_injected_encoder(self):
+        encoder = mock.Mock()
+        encoder.encode.return_value = 'encoded'
+        formatter = TOONFormatter(self.args, toon_encoder=encoder)
+        formatter('cmd', {'Key': 'Value'}, self.output)
+        encoder.encode.assert_called_once_with({'Key': 'Value'})
+        assert self.output.getvalue() == 'encoded\n'
 
 
 class TestOffFormatter:

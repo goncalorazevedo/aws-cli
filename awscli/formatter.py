@@ -20,6 +20,7 @@ from ruamel.yaml import YAML
 
 from awscli import compat, text
 from awscli.table import ColorizedStyler, MultiTable, Styler
+from awscli.toon import TOONEncoder
 from awscli.utils import json_encoder
 
 LOG = logging.getLogger(__name__)
@@ -192,6 +193,22 @@ class StreamedYAMLFormatter(Formatter):
                 # as the stream so nothing gets printed out.
                 return []
             return [output]
+
+
+class TOONFormatter(FullyBufferedFormatter):
+    def __init__(self, args, toon_encoder=None):
+        super().__init__(args)
+        self._toon_encoder = toon_encoder
+        if toon_encoder is None:
+            self._toon_encoder = TOONEncoder(default=json_encoder)
+
+    def _format_response(self, command_name, response, stream):
+        # Like the other formatters, print nothing for operations that
+        # have no response body.
+        if response == {}:
+            return
+        stream.write(self._toon_encoder.encode(response))
+        stream.write('\n')
 
 
 class TableFormatter(FullyBufferedFormatter):
@@ -385,6 +402,7 @@ CLI_OUTPUT_FORMATS = {
     'table': TableFormatter,
     'yaml': YAMLFormatter,
     'yaml-stream': StreamedYAMLFormatter,
+    'toon': TOONFormatter,
     'off': OffFormatter,
 }
 

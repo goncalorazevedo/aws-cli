@@ -27,6 +27,7 @@
                 "table",
                 "yaml",
                 "yaml-stream",
+                "toon",
                 "off"
             ],
 	        "help": "<p>The formatting style for command output.</p>"
